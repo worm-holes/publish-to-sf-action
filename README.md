@@ -44,7 +44,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Publish to SourceForge
         uses: worm-holes/release-to-sf@v1
