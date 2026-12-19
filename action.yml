@@ -1,0 +1,58 @@
+name: 'Release to SourceForge'
+description: 'Build a rogsoft plugin via build.py and publish the generated .tar.gz package to SourceForge FRS over SFTP'
+author: 'worm-holes'
+
+branding:
+  icon: 'upload-cloud'
+  color: 'blue'
+
+inputs:
+  version:
+    description: >
+      Version to publish, e.g. "1.2.3". The package is placed under a
+      v<version>/ directory on SourceForge. A leading "v" is stripped.
+    required: true
+  sf_pass:
+    description: >
+      Password of the SourceForge account used for SSH/SFTP authentication
+      against frs.sourceforge.net. Always pass a secret, never a plain value.
+    required: true
+  sf_owner:
+    description: 'SourceForge username with write access to the project files, e.g. genius-society.'
+    required: true
+  sf_repo:
+    description: 'SourceForge project (unix) name, e.g. rogsoft-cloudreve.'
+    required: true
+  package:
+    description: >
+      Path, relative to the workspace, of the plugin .tar.gz to upload.
+      Defaults to <repository-name>.tar.gz.
+    required: false
+    default: ''
+  run_build:
+    description: 'Whether to run build.py in the workspace before packaging (true/false).'
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.x'
+
+    - name: Install dependencies
+      shell: bash
+      run: python -m pip install --disable-pip-version-check -r "$GITHUB_ACTION_PATH/requirements.txt"
+
+    - name: Publish plugin to SourceForge
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_SF_PASS: ${{ inputs.sf_pass }}
+        INPUT_SF_OWNER: ${{ inputs.sf_owner }}
+        INPUT_SF_REPO: ${{ inputs.sf_repo }}
+        INPUT_PACKAGE: ${{ inputs.package }}
+        INPUT_RUN_BUILD: ${{ inputs.run_build }}
+      run: python "$GITHUB_ACTION_PATH/entrypoint.py"

@@ -1,36 +1,108 @@
 # release-to-cf
 
-#### Description
-{**When you're done, you can delete the content in this README and update the file with details for others getting started with your repository**}
+A GitHub Action that builds a [rogsoft](https://github.com/koolshare/rogsoft) plugin and
+publishes the generated `.tar.gz` package to **SourceForge FRS** over SFTP.
 
-#### Software Architecture
-Software architecture description
+This repository is an action repository (like the ones under
+[github.com/actions](https://github.com/actions)): other repositories consume it with a
+`uses:` line in their workflows, no code copy needed.
 
-#### Installation
+## What it does
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+1. (optional) runs `build.py` in the calling repository, which produces the plugin
+   package `<repository-name>.tar.gz`
+2. locates the package (or the path given via the `package` input)
+3. stages it into a `v<version>/` directory, together with `README.md` and `LICENSE`
+   when present
+4. uploads everything via SFTP to
+   `frs.sourceforge.net:/home/frs/project/<sf_repo>/`, mirroring the layout previously
+   produced by `release.sh`
 
-#### Instructions
+## Inputs
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+| Name        | Required | Default                    | Description                                                                                               |
+| ----------- | -------- | -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `version`   | yes      | —                          | Version to publish, e.g. `1.2.3`. Uploaded under `v<version>/`. A leading `v` is stripped.                |
+| `sf_pass`   | yes      | —                          | SourceForge account password used for SSH/SFTP auth against `frs.sourceforge.net`. Pass a secret only.    |
+| `sf_owner`  | yes      | —                          | SourceForge username with write access to the project, e.g. `genius-society`.                             |
+| `sf_repo`   | yes      | —                          | SourceForge project (unix) name, e.g. `rogsoft-cloudreve`.                                                |
+| `package`   | no       | `<repository-name>.tar.gz` | Path of the package to upload, relative to the workspace.                                                 |
+| `run_build` | no       | `true`                     | Whether to run `build.py` in the workspace before packaging. Set to `false` if you build in a prior step. |
 
-#### Contribution
+## Usage
 
-1.  Fork the repository
-2.  Create Feat_xxx branch
-3.  Commit your code
-4.  Create Pull Request
+In the plugin repository, add a workflow like:
 
+```yaml
+name: release
 
-#### Gitee Feature
+on:
+  push:
+    tags: ['v*']
 
-1.  You can use Readme\_XXX.md to support different languages, such as Readme\_en.md, Readme\_zh.md
-2.  Gitee blog [blog.gitee.com](https://blog.gitee.com)
-3.  Explore open source project [https://gitee.com/explore](https://gitee.com/explore)
-4.  The most valuable open source project [GVP](https://gitee.com/gvp)
-5.  The manual of Gitee [https://gitee.com/help](https://gitee.com/help)
-6.  The most popular members  [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish to SourceForge
+        uses: worm-holes/release-to-cf@v1
+        with:
+          version: ${{ github.ref_name }}
+          sf_owner: genius-society
+          sf_repo: rogsoft-cloudreve
+          sf_pass: ${{ secrets.SF_PASS }}
+```
+
+Store the SourceForge password as a repository secret named `SF_PASS`
+(Settings → Secrets and variables → Actions).
+
+Resulting layout on SourceForge:
+
+```
+/home/frs/project/rogsoft-cloudreve/
+├── LICENSE
+├── README.md
+└── v1.2.3/
+    └── rogsoft-cloudreve.tar.gz
+```
+
+## Requirements for the calling repository
+
+- a `build.py` that produces `<repository-name>.tar.gz` (or pass `package` explicitly)
+- `README.md` / `LICENSE` in the repo root are uploaded automatically when present
+- the SourceForge account (`sf_owner`) must have upload access to the project files
+
+## Versioning
+
+Tag releases with major version tags so callers can pin `@v1` while fixes land:
+
+```bash
+git tag v1 && git push origin v1
+```
+
+## Local development
+
+```bash
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt     # Windows: .venv\Scripts\pip
+# entrypoint.py reads INPUT_* env vars, see get_input() in entrypoint.py
+```
+
+---
+
+## 使用说明（中文）
+
+把本仓库当作 GitHub Action 使用：在你的插件仓库里放一个 workflow（如上例），
+配置好 `SF_PASS` 密钥后，推送 `v*` 标签即可自动把 `build.py` 生成的
+同名 `.tar.gz` 发布到 SourceForge：
+
+- `version`：版本号（如 `1.2.3`，会自动去掉开头的 `v`）
+- `sf_owner`：SourceForge 账号（如 `genius-society`）
+- `sf_repo`：SourceForge 项目名（如 `rogsoft-cloudreve`）
+- `sf_pass`：该账号的密码，务必通过 `secrets.SF_PASS` 传入，不要明文写在 workflow 里
+
+## License
+
+[Apache-2.0](LICENSE)
