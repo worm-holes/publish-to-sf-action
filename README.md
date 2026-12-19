@@ -46,10 +46,20 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Get plugin version
+        id: version
+        run: |
+          # read the version from a file in your repo, e.g. VERSION
+          echo "value=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+
+          # or use the latest git tag (add fetch-depth: 0 to checkout)
+          # git fetch --depth=0
+          # echo "value=$(git describe --tags --abbrev=0)" >> "$GITHUB_OUTPUT"
+
       - name: Publish to SourceForge
-        uses: worm-holes/release-to-sf@v1
+        uses: worm-holes/release-to-sf@main
         with:
-          version: 1.2.3   # replace with your plugin version
+          version: ${{ steps.version.outputs.value }}
           sf_owner: worm-holes
           sf_repo: release-to-sf
           sf_pass: ${{ secrets.SF_PASS }}
@@ -76,7 +86,8 @@ Resulting layout on SourceForge:
 
 ## Versioning
 
-Tag releases with major version tags so callers can pin `@v1` while fixes land:
+Callers can pin `@main` to always run the latest changes, or pin a major
+version tag (e.g. `@v1`) to freeze on a stable release:
 
 ```bash
 git tag v1 && git push origin v1
