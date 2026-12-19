@@ -18,10 +18,10 @@ inputs:
       against frs.sourceforge.net. Always pass a secret, never a plain value.
     required: true
   sf_owner:
-    description: 'SourceForge username with write access to the project files, e.g. genius-society.'
+    description: 'SourceForge username with write access to the project files, e.g. worm-holes.'
     required: true
   sf_repo:
-    description: 'SourceForge project (unix) name, e.g. rogsoft-cloudreve.'
+    description: 'SourceForge project (unix) name, e.g. release-to-sf.'
     required: true
   package:
     description: >

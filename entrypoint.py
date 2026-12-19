@@ -57,7 +57,7 @@ def find_package(workspace, package_input):
 
 
 def stage(workspace, package, version):
-    staging = Path(tempfile.mkdtemp(prefix="release-to-cf-"))
+    staging = Path(tempfile.mkdtemp(prefix="release-to-sf-"))
     version_dir = staging / f"v{version}"
     version_dir.mkdir(parents=True)
     shutil.copy2(package, version_dir / package.name)

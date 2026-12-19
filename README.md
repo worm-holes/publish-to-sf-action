@@ -1,4 +1,4 @@
-# release-to-cf
+# release-to-sf
 
 A GitHub Action that builds a [rogsoft](https://github.com/koolshare/rogsoft) plugin and
 publishes the generated `.tar.gz` package to **SourceForge FRS** over SFTP.
@@ -24,8 +24,8 @@ This repository is an action repository (like the ones under
 | ----------- | -------- | -------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `version`   | yes      | —                          | Version to publish, e.g. `1.2.3`. Uploaded under `v<version>/`. A leading `v` is stripped.                |
 | `sf_pass`   | yes      | —                          | SourceForge account password used for SSH/SFTP auth against `frs.sourceforge.net`. Pass a secret only.    |
-| `sf_owner`  | yes      | —                          | SourceForge username with write access to the project, e.g. `genius-society`.                             |
-| `sf_repo`   | yes      | —                          | SourceForge project (unix) name, e.g. `rogsoft-cloudreve`.                                                |
+| `sf_owner`  | yes      | —                          | SourceForge username with write access to the project, e.g. `worm-holes`.                                 |
+| `sf_repo`   | yes      | —                          | SourceForge project (unix) name, e.g. `release-to-sf`.                                                    |
 | `package`   | no       | `<repository-name>.tar.gz` | Path of the package to upload, relative to the workspace.                                                 |
 | `run_build` | no       | `true`                     | Whether to run `build.py` in the workspace before packaging. Set to `false` if you build in a prior step. |
 
@@ -38,7 +38,7 @@ name: release
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
 
 jobs:
   release:
@@ -47,11 +47,11 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Publish to SourceForge
-        uses: worm-holes/release-to-cf@v1
+        uses: worm-holes/release-to-sf@v1
         with:
-          version: ${{ github.ref_name }}
-          sf_owner: genius-society
-          sf_repo: rogsoft-cloudreve
+          version: 1.2.3   # replace with your plugin version
+          sf_owner: worm-holes
+          sf_repo: release-to-sf
           sf_pass: ${{ secrets.SF_PASS }}
 ```
 
@@ -61,11 +61,11 @@ Store the SourceForge password as a repository secret named `SF_PASS`
 Resulting layout on SourceForge:
 
 ```
-/home/frs/project/rogsoft-cloudreve/
+/home/frs/project/release-to-sf/
 ├── LICENSE
 ├── README.md
 └── v1.2.3/
-    └── rogsoft-cloudreve.tar.gz
+    └── release-to-sf.tar.gz
 ```
 
 ## Requirements for the calling repository
@@ -95,12 +95,12 @@ python -m venv .venv
 ## 使用说明（中文）
 
 把本仓库当作 GitHub Action 使用：在你的插件仓库里放一个 workflow（如上例），
-配置好 `SF_PASS` 密钥后，推送 `v*` 标签即可自动把 `build.py` 生成的
+配置好 `SF_PASS` 密钥后，推送到 main 分支即可自动把 `build.py` 生成的
 同名 `.tar.gz` 发布到 SourceForge：
 
 - `version`：版本号（如 `1.2.3`，会自动去掉开头的 `v`）
-- `sf_owner`：SourceForge 账号（如 `genius-society`）
-- `sf_repo`：SourceForge 项目名（如 `rogsoft-cloudreve`）
+- `sf_owner`：SourceForge 账号（如 `worm-holes`）
+- `sf_repo`：SourceForge 项目名（如 `release-to-sf`）
 - `sf_pass`：该账号的密码，务必通过 `secrets.SF_PASS` 传入，不要明文写在 workflow 里
 
 ## License
