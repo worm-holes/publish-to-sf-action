@@ -1,7 +1,8 @@
 # release-to-sf
 
 A GitHub Action that builds a [rogsoft](https://github.com/koolshare/rogsoft) plugin and
-publishes the generated `.tar.gz` package to **SourceForge FRS** over SFTP.
+publishes the generated `.tar.gz` package to **SourceForge FRS** with `rsync`
+over SSH.
 
 This repository is an action repository (like the ones under
 [github.com/actions](https://github.com/actions)): other repositories consume it with a
@@ -14,19 +15,19 @@ This repository is an action repository (like the ones under
 2. locates the package (or the path given via the `package` input)
 3. stages it into a `v<version>/` directory, together with `README.md` and `LICENSE`
    when present
-4. uploads everything via SFTP to
+4. uploads everything via `sshpass` and `rsync` over SSH to
    `frs.sourceforge.net:/home/frs/project/<sf_repo>/`, mirroring the layout previously
    produced by `release.sh`
 
-SSH connections that fail while reading the server banner are retried up to three
-times with a short backoff. Authentication and upload failures are not retried.
+The action installs `rsync` and `sshpass` on the Ubuntu runner. SSH host key checking
+is disabled to match the original release script.
 
 ## Inputs
 
 | Name        | Required | Default                    | Description                                                                                               |
 | ----------- | -------- | -------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `version`   | yes      | —                          | Version to publish, e.g. `1.2.3`. Uploaded under `v<version>/`. A leading `v` is stripped.                |
-| `sf_pass`   | yes      | —                          | SourceForge account password used for SSH/SFTP auth against `frs.sourceforge.net`. Pass a secret only.    |
+| `sf_pass`   | yes      | —                          | SourceForge account password used for SSH auth against `frs.sourceforge.net`. Pass a secret only.         |
 | `sf_owner`  | yes      | —                          | SourceForge username with write access to the project, e.g. `worm-holes`.                                 |
 | `sf_repo`   | yes      | —                          | SourceForge project (unix) name, e.g. `release-to-sf`.                                                    |
 | `package`   | no       | `<repository-name>.tar.gz` | Path of the package to upload, relative to the workspace.                                                 |
@@ -100,8 +101,8 @@ git tag v1 && git push origin v1
 
 ```bash
 python -m venv .venv
-.venv/bin/pip install -r requirements.txt     # Windows: .venv\Scripts\pip
 # entrypoint.py reads INPUT_* env vars, see get_input() in entrypoint.py
+# Runtime publishing requires rsync and sshpass on a Linux runner.
 ```
 
 ---
@@ -117,7 +118,8 @@ python -m venv .venv
 - `sf_repo`：SourceForge 项目名（如 `release-to-sf`）
 - `sf_pass`：该账号的密码，务必通过 `secrets.SF_PASS` 传入，不要明文写在 workflow 里
 
-SSH banner 阶段发生连接错误时会最多重试三次；认证和上传失败不会重试。
+发布使用 `sshpass` 和 `rsync` 通过 SSH 上传；与原来的 shell 脚本一样，
+SSH 主机密钥检查已关闭。
 
 ## License
 

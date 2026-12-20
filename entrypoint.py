@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
-"""Publish a rogsoft plugin .tar.gz to SourceForge FRS over SFTP."""
+"""Publish a rogsoft plugin .tar.gz to SourceForge FRS using rsync over SSH."""
 
 import os
-import sys
-import time
 import shutil
-import paramiko
-import tempfile
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 SF_HOST = "frs.sourceforge.net"
-SF_PORT = 22
-SSH_CONNECT_ATTEMPTS = 3
 
 
 def get_input(name, required=True):
@@ -70,72 +66,25 @@ def stage(workspace, package, version):
     return staging
 
 
-def makedirs(sftp, remote_dir):
-    if remote_dir in ("", "/"):
-        return
-    try:
-        sftp.stat(remote_dir)
-    except OSError:
-        makedirs(sftp, remote_dir.rsplit("/", 1)[0])
-        sftp.mkdir(remote_dir)
-
-
-def connect(host, username, password, port):
-    attempt = 0
-    while True:
-        attempt += 1
-        client = paramiko.SSHClient()
-        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        try:
-            client.connect(
-                host,
-                port=port,
-                username=username,
-                password=password,
-                timeout=30,
-                banner_timeout=60,
-                auth_timeout=30,
-                allow_agent=False,
-                look_for_keys=False,
-            )
-        except (paramiko.SSHException, OSError) as exc:
-            client.close()
-            is_banner_error = isinstance(
-                exc, paramiko.SSHException
-            ) and "Error reading SSH protocol banner" in str(exc)
-            if not is_banner_error or attempt >= SSH_CONNECT_ATTEMPTS:
-                raise
-            delay = 2 ** (attempt - 1)
-            print(
-                f"::warning::SSH banner read failed; retrying connection "
-                f"in {delay}s (attempt {attempt + 1}/{SSH_CONNECT_ATTEMPTS})"
-            )
-            time.sleep(delay)
-        else:
-            return client
-
-
-def upload(staging, host, username, password, remote_base, port=None):
-    if port is None:
-        port = SF_PORT
-    client = connect(host, username, password, port)
-    try:
-        sftp = client.open_sftp()
-        try:
-            makedirs(sftp, remote_base)
-            for path in sorted(staging.rglob("*")):
-                remote = f"{remote_base}/{path.relative_to(staging).as_posix()}"
-                if path.is_dir():
-                    makedirs(sftp, remote)
-                else:
-                    print(
-                        f"Uploading {path.relative_to(staging).as_posix()} -> {remote}"
-                    )
-                    sftp.put(str(path), remote)
-        finally:
-            sftp.close()
-    finally:
-        client.close()
+def upload(staging, username, password, remote_base):
+    env = os.environ.copy()
+    env["SSHPASS"] = password
+    source = f"{staging}{os.sep}"
+    destination = f"{username}@{SF_HOST}:{remote_base}/"
+    subprocess.run(
+        [
+            "sshpass",
+            "-e",
+            "rsync",
+            "-avz",
+            "-e",
+            "ssh -o StrictHostKeyChecking=no",
+            source,
+            destination,
+        ],
+        check=True,
+        env=env,
+    )
 
 
 def main():
@@ -164,8 +113,8 @@ def main():
 
     print(f"Publishing v{version} of {sf_repo} to {SF_HOST} as {sf_owner}")
     try:
-        upload(staging, SF_HOST, sf_owner, sf_pass, remote_base)
-    except (paramiko.SSHException, OSError) as exc:
+        upload(staging, sf_owner, sf_pass, remote_base)
+    except (OSError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"::error::Upload failed: {exc}") from exc
 
     print(

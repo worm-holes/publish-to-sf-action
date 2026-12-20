@@ -1,5 +1,5 @@
 name: 'Release to SourceForge'
-description: 'Build a rogsoft plugin via build.py and publish the generated .tar.gz package to SourceForge FRS over SFTP'
+description: 'Build a rogsoft plugin via build.py and publish the generated .tar.gz package to SourceForge FRS with rsync'
 author: 'worm-holes'
 
 branding:
@@ -14,8 +14,8 @@ inputs:
     required: true
   sf_pass:
     description: >
-      Password of the SourceForge account used for SSH/SFTP authentication
-      against frs.sourceforge.net. Always pass a secret, never a plain value.
+      Password of the SourceForge account used for SSH authentication against
+      frs.sourceforge.net. Always pass a secret, never a plain value.
     required: true
   sf_owner:
     description: 'SourceForge username with write access to the project files, e.g. worm-holes.'
@@ -42,9 +42,11 @@ runs:
       with:
         python-version: '3.x'
 
-    - name: Install dependencies
+    - name: Install rsync and sshpass
       shell: bash
-      run: python -m pip install --disable-pip-version-check -r "$GITHUB_ACTION_PATH/requirements.txt"
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes rsync sshpass
 
     - name: Publish plugin to SourceForge
       shell: bash
