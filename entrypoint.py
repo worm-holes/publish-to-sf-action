@@ -2,10 +2,10 @@
 """Publish a rogsoft plugin .tar.gz to SourceForge FRS using rsync over SSH."""
 
 import os
-import shutil
-import subprocess
 import sys
+import shutil
 import tempfile
+import subprocess
 from pathlib import Path
 
 SF_HOST = "frs.sourceforge.net"
@@ -15,6 +15,7 @@ def get_input(name, required=True):
     value = os.environ.get(f"INPUT_{name.upper()}", "").strip()
     if required and not value:
         raise SystemExit(f"::error::Missing required input: {name}")
+
     return value
 
 
@@ -32,6 +33,7 @@ def run_build(workspace):
     if not script.is_file():
         print("::notice::build.py not found, skipping build step")
         return
+
     print("::group::Running build.py")
     try:
         subprocess.run([sys.executable, str(script)], cwd=workspace, check=True)
@@ -51,6 +53,7 @@ def find_package(workspace, package_input):
             f"::error::Plugin package not found at {path}. "
             f"Make sure build.py generates {path.name} or set the 'package' input."
         )
+
     return path
 
 
@@ -63,6 +66,7 @@ def stage(workspace, package, version):
         source = Path(workspace) / extra
         if source.is_file():
             shutil.copy2(source, staging / extra)
+
     return staging
 
 
@@ -73,12 +77,17 @@ def upload(staging, username, password, remote_base):
     destination = f"{username}@{SF_HOST}:{remote_base}/"
     subprocess.run(
         [
-            "sshpass",
-            "-e",
             "rsync",
             "-avz",
             "-e",
-            "ssh -o StrictHostKeyChecking=no",
+            (
+                "sshpass -e ssh -vvv "
+                "-o StrictHostKeyChecking=no "
+                "-o PubkeyAuthentication=no "
+                "-o PreferredAuthentications=keyboard-interactive,password "
+                "-o NumberOfPasswordPrompts=1 "
+                "-o ConnectTimeout=30"
+            ),
             source,
             destination,
         ],
@@ -101,16 +110,13 @@ def main():
     sf_repo = get_input("sf_repo")
     package_input = get_input("package", required=False)
     run_build_flag = is_true(get_input("run_build", required=False) or "true")
-
     workspace = Path(os.environ.get("GITHUB_WORKSPACE") or os.getcwd())
-
     if run_build_flag:
         run_build(workspace)
 
     package = find_package(workspace, package_input)
     staging = stage(workspace, package, version)
     remote_base = f"/home/frs/project/{sf_repo}"
-
     print(f"Publishing v{version} of {sf_repo} to {SF_HOST} as {sf_owner}")
     try:
         upload(staging, sf_owner, sf_pass, remote_base)
