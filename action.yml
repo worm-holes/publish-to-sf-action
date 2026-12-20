@@ -1,5 +1,5 @@
 name: 'Release to SourceForge'
-description: 'Build a rogsoft plugin via build.py and publish the generated .tar.gz package to SourceForge FRS with rsync'
+description: 'Publish a package to SourceForge FRS with sshpass and rsync'
 author: 'worm-holes'
 
 branding:
@@ -37,6 +37,7 @@ runs:
   steps:
     - name: Set up Python
       uses: actions/setup-python@v5
+      if: inputs.run_build != 'false'
       with:
         python-version: '3.x'
 
@@ -46,13 +47,13 @@ runs:
         sudo apt-get update
         sudo apt-get install --yes rsync sshpass
 
-    - name: Publish plugin to SourceForge
+    - name: Publish package to SourceForge
       shell: bash
       env:
-        INPUT_VERSION: ${{ inputs.version }}
-        INPUT_SF_PASS: ${{ inputs.sf_pass }}
-        INPUT_SF_OWNER: ${{ inputs.sf_owner }}
-        INPUT_SF_REPO: ${{ inputs.sf_repo }}
-        INPUT_PACKAGE: ${{ inputs.package }}
-        INPUT_RUN_BUILD: ${{ inputs.run_build }}
-      run: python "$GITHUB_ACTION_PATH/entrypoint.py"
+        VERSION: ${{ inputs.version }}
+        SF_PASS: ${{ inputs.sf_pass }}
+        SF_OWNER: ${{ inputs.sf_owner }}
+        SF_REPO: ${{ inputs.sf_repo }}
+        PACKAGE: ${{ inputs.package }}
+        RUN_BUILD: ${{ inputs.run_build }}
+      run: bash "$GITHUB_ACTION_PATH/publish.sh"

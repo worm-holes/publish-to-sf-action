@@ -10,8 +10,7 @@ This repository is an action repository (like the ones under
 
 ## What it does
 
-1. (optional) runs `build.py` in the calling repository, which produces the plugin
-   package `<repository-name>.tar.gz`
+1. (optional) runs `build.py` in the calling repository
 2. locates the required package path given via the `package` input (relative to
    the workspace or absolute)
 3. stages it into a `v<version>/` directory, together with `README.md` and `LICENSE`
@@ -21,7 +20,9 @@ This repository is an action repository (like the ones under
    produced by `release.sh`
 
 The action installs `rsync` and `sshpass` on the Ubuntu runner. SSH host key checking
-is disabled to match the original release script.
+is disabled to match the original release script. The password is supplied to
+`sshpass` through the `SSHPASS` environment variable rather than a command-line
+argument.
 
 ## Inputs
 
@@ -102,9 +103,8 @@ git tag v1 && git push origin v1
 ## Local development
 
 ```bash
-python -m venv .venv
-# entrypoint.py reads INPUT_* env vars, see get_input() in entrypoint.py
-# Runtime publishing requires rsync and sshpass on a Linux runner.
+# Run the publishing script on Linux with rsync and sshpass installed.
+bash publish.sh
 ```
 
 ---
@@ -112,8 +112,8 @@ python -m venv .venv
 ## 使用说明（中文）
 
 把本仓库当作 GitHub Action 使用：在你的插件仓库里放一个 workflow（如上例），
-配置好 `SF_PASS` 密钥后，推送到 main 分支即可自动把 `build.py` 生成的
-同名 `.tar.gz` 发布到 SourceForge：
+配置好 `SF_PASS` 密钥和必填的 `package` 路径后，推送到 main 分支即可发布包到
+SourceForge：
 
 - `version`：版本号（如 `1.2.3`，会自动去掉开头的 `v`）
 - `sf_owner`：SourceForge 账号（如 `worm-holes`）
@@ -121,7 +121,8 @@ python -m venv .venv
 - `sf_pass`：该账号的密码，务必通过 `secrets.SF_PASS` 传入，不要明文写在 workflow 里
 - `package`：必填，包相对于 workspace 的路径，也可提供绝对路径
 
-发布命令按原有 shell 脚本使用 `sshpass` 和 `rsync` 通过 SSH 上传。
+发布由 `publish.sh` 直接执行，使用 `sshpass` 和 `rsync` 通过 SSH 上传。
+密码通过环境变量传给 `sshpass`，不会出现在命令行参数中。
 
 ## License
 
