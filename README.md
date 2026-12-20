@@ -1,4 +1,4 @@
-# release-to-sf
+# publish-to-sf-action
 
 A GitHub Action that builds a [rogsoft](https://github.com/koolshare/rogsoft) plugin and
 publishes the generated `.tar.gz` package to **SourceForge FRS** with `rsync`
@@ -31,7 +31,7 @@ argument.
 | `version`   | yes      | —       | Version to publish, e.g. `1.2.3`. Uploaded under `v<version>/`. A leading `v` is stripped.                |
 | `sf_pass`   | yes      | —       | SourceForge account password used for SSH auth against `frs.sourceforge.net`. Pass a secret only.         |
 | `sf_owner`  | yes      | —       | SourceForge username with write access to the project, e.g. `worm-holes`.                                 |
-| `sf_repo`   | yes      | —       | SourceForge project (unix) name, e.g. `release-to-sf`.                                                    |
+| `sf_repo`   | yes      | —       | SourceForge project (unix) name, e.g. `publish-to-sf-action`.                                             |
 | `package`   | yes      | —       | Required package path, relative to the workspace or absolute.                                             |
 | `run_build` | no       | `true`  | Whether to run `build.py` in the workspace before packaging. Set to `false` if you build in a prior step. |
 
@@ -63,13 +63,13 @@ jobs:
           # echo "value=$(git describe --tags --abbrev=0)" >> "$GITHUB_OUTPUT"
 
       - name: Publish to SourceForge
-        uses: worm-holes/release-to-sf@main
+        uses: worm-holes/publish-to-sf-action@main
         with:
           version: ${{ steps.version.outputs.value }}
           sf_owner: worm-holes
-          sf_repo: release-to-sf
+          sf_repo: publish-to-sf-action
           sf_pass: ${{ secrets.SF_PASS }}
-          package: release-to-sf.tar.gz
+          package: publish-to-sf-action.tar.gz
 ```
 
 Store the SourceForge password as a repository secret named `SF_PASS`
@@ -78,11 +78,11 @@ Store the SourceForge password as a repository secret named `SF_PASS`
 Resulting layout on SourceForge:
 
 ```
-/home/frs/project/release-to-sf/
+/home/frs/project/publish-to-sf-action/
 ├── LICENSE
 ├── README.md
 └── v1.2.3/
-    └── release-to-sf.tar.gz
+    └── publish-to-sf-action.tar.gz
 ```
 
 ## Requirements for the calling repository
@@ -117,7 +117,7 @@ SourceForge：
 
 - `version`：版本号（如 `1.2.3`，会自动去掉开头的 `v`）
 - `sf_owner`：SourceForge 账号（如 `worm-holes`）
-- `sf_repo`：SourceForge 项目名（如 `release-to-sf`）
+- `sf_repo`：SourceForge 项目名（如 `publish-to-sf-action`）
 - `sf_pass`：该账号的密码，务必通过 `secrets.SF_PASS` 传入，不要明文写在 workflow 里
 - `package`：必填，包相对于 workspace 的路径，也可提供绝对路径
 

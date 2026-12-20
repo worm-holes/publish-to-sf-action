@@ -1,10 +1,10 @@
-name: 'Release to SourceForge'
-description: 'Publish a package to SourceForge FRS with sshpass and rsync'
-author: 'worm-holes'
+name: "Release to SourceForge"
+description: "Publish a package to SourceForge FRS with sshpass and rsync"
+author: "worm-holes"
 
 branding:
-  icon: 'upload-cloud'
-  color: 'blue'
+  icon: "upload-cloud"
+  color: "blue"
 
 inputs:
   version:
@@ -18,19 +18,19 @@ inputs:
       frs.sourceforge.net. Always pass a secret, never a plain value.
     required: true
   sf_owner:
-    description: 'SourceForge username with write access to the project files, e.g. worm-holes.'
+    description: "SourceForge username with write access to the project files, e.g. worm-holes."
     required: true
   sf_repo:
-    description: 'SourceForge project (unix) name, e.g. release-to-sf.'
+    description: "SourceForge project (unix) name, e.g. publish-to-sf-action."
     required: true
   package:
     description: >
       Required package path, relative to the workspace or absolute.
     required: true
   run_build:
-    description: 'Whether to run build.py in the workspace before packaging (true/false).'
+    description: "Whether to run build.py in the workspace before packaging (true/false)."
     required: false
-    default: 'true'
+    default: "true"
 
 runs:
   using: composite
@@ -39,7 +39,7 @@ runs:
       uses: actions/setup-python@v5
       if: inputs.run_build != 'false'
       with:
-        python-version: '3.x'
+        python-version: "3.x"
 
     - name: Install rsync and sshpass
       shell: bash
