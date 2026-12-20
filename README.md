@@ -18,6 +18,9 @@ This repository is an action repository (like the ones under
    `frs.sourceforge.net:/home/frs/project/<sf_repo>/`, mirroring the layout previously
    produced by `release.sh`
 
+SSH connections that fail while reading the server banner are retried up to three
+times with a short backoff. Authentication and upload failures are not retried.
+
 ## Inputs
 
 | Name        | Required | Default                    | Description                                                                                               |
@@ -113,6 +116,8 @@ python -m venv .venv
 - `sf_owner`：SourceForge 账号（如 `worm-holes`）
 - `sf_repo`：SourceForge 项目名（如 `release-to-sf`）
 - `sf_pass`：该账号的密码，务必通过 `secrets.SF_PASS` 传入，不要明文写在 workflow 里
+
+SSH banner 阶段发生连接错误时会最多重试三次；认证和上传失败不会重试。
 
 ## License
 

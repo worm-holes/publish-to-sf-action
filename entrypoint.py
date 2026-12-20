@@ -3,6 +3,7 @@
 
 import os
 import sys
+import time
 import shutil
 import paramiko
 import tempfile
@@ -11,6 +12,7 @@ from pathlib import Path
 
 SF_HOST = "frs.sourceforge.net"
 SF_PORT = 22
+SSH_CONNECT_ATTEMPTS = 3
 
 
 def get_input(name, required=True):
@@ -78,21 +80,46 @@ def makedirs(sftp, remote_dir):
         sftp.mkdir(remote_dir)
 
 
+def connect(host, username, password, port):
+    attempt = 0
+    while True:
+        attempt += 1
+        client = paramiko.SSHClient()
+        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        try:
+            client.connect(
+                host,
+                port=port,
+                username=username,
+                password=password,
+                timeout=30,
+                banner_timeout=60,
+                auth_timeout=30,
+                allow_agent=False,
+                look_for_keys=False,
+            )
+        except (paramiko.SSHException, OSError) as exc:
+            client.close()
+            is_banner_error = isinstance(
+                exc, paramiko.SSHException
+            ) and "Error reading SSH protocol banner" in str(exc)
+            if not is_banner_error or attempt >= SSH_CONNECT_ATTEMPTS:
+                raise
+            delay = 2 ** (attempt - 1)
+            print(
+                f"::warning::SSH banner read failed; retrying connection "
+                f"in {delay}s (attempt {attempt + 1}/{SSH_CONNECT_ATTEMPTS})"
+            )
+            time.sleep(delay)
+        else:
+            return client
+
+
 def upload(staging, host, username, password, remote_base, port=None):
     if port is None:
         port = SF_PORT
-    client = paramiko.SSHClient()
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    client = connect(host, username, password, port)
     try:
-        client.connect(
-            host,
-            port=port,
-            username=username,
-            password=password,
-            timeout=30,
-            allow_agent=False,
-            look_for_keys=False,
-        )
         sftp = client.open_sftp()
         try:
             makedirs(sftp, remote_base)
