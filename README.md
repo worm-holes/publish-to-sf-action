@@ -12,7 +12,8 @@ This repository is an action repository (like the ones under
 
 1. (optional) runs `build.py` in the calling repository, which produces the plugin
    package `<repository-name>.tar.gz`
-2. locates the package (or the path given via the `package` input)
+2. locates the required package path given via the `package` input (relative to
+   the workspace or absolute)
 3. stages it into a `v<version>/` directory, together with `README.md` and `LICENSE`
    when present
 4. uploads everything via `sshpass` and `rsync` over SSH to
@@ -24,14 +25,14 @@ is disabled to match the original release script.
 
 ## Inputs
 
-| Name        | Required | Default                    | Description                                                                                               |
-| ----------- | -------- | -------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `version`   | yes      | —                          | Version to publish, e.g. `1.2.3`. Uploaded under `v<version>/`. A leading `v` is stripped.                |
-| `sf_pass`   | yes      | —                          | SourceForge account password used for SSH auth against `frs.sourceforge.net`. Pass a secret only.         |
-| `sf_owner`  | yes      | —                          | SourceForge username with write access to the project, e.g. `worm-holes`.                                 |
-| `sf_repo`   | yes      | —                          | SourceForge project (unix) name, e.g. `release-to-sf`.                                                    |
-| `package`   | no       | `<repository-name>.tar.gz` | Path of the package to upload, relative to the workspace.                                                 |
-| `run_build` | no       | `true`                     | Whether to run `build.py` in the workspace before packaging. Set to `false` if you build in a prior step. |
+| Name        | Required | Default | Description                                                                                               |
+| ----------- | -------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| `version`   | yes      | —       | Version to publish, e.g. `1.2.3`. Uploaded under `v<version>/`. A leading `v` is stripped.                |
+| `sf_pass`   | yes      | —       | SourceForge account password used for SSH auth against `frs.sourceforge.net`. Pass a secret only.         |
+| `sf_owner`  | yes      | —       | SourceForge username with write access to the project, e.g. `worm-holes`.                                 |
+| `sf_repo`   | yes      | —       | SourceForge project (unix) name, e.g. `release-to-sf`.                                                    |
+| `package`   | yes      | —       | Required package path, relative to the workspace or absolute.                                             |
+| `run_build` | no       | `true`  | Whether to run `build.py` in the workspace before packaging. Set to `false` if you build in a prior step. |
 
 ## Usage
 
@@ -67,6 +68,7 @@ jobs:
           sf_owner: worm-holes
           sf_repo: release-to-sf
           sf_pass: ${{ secrets.SF_PASS }}
+          package: release-to-sf.tar.gz
 ```
 
 Store the SourceForge password as a repository secret named `SF_PASS`
@@ -84,7 +86,7 @@ Resulting layout on SourceForge:
 
 ## Requirements for the calling repository
 
-- a `build.py` that produces `<repository-name>.tar.gz` (or pass `package` explicitly)
+- the required `package` input pointing to an existing package file
 - `README.md` / `LICENSE` in the repo root are uploaded automatically when present
 - the SourceForge account (`sf_owner`) must have upload access to the project files
 
@@ -117,9 +119,9 @@ python -m venv .venv
 - `sf_owner`：SourceForge 账号（如 `worm-holes`）
 - `sf_repo`：SourceForge 项目名（如 `release-to-sf`）
 - `sf_pass`：该账号的密码，务必通过 `secrets.SF_PASS` 传入，不要明文写在 workflow 里
+- `package`：必填，包相对于 workspace 的路径，也可提供绝对路径
 
-发布使用 `sshpass` 和 `rsync` 通过 SSH 上传；与原来的 shell 脚本一样，
-SSH 主机密钥检查已关闭。
+发布命令按原有 shell 脚本使用 `sshpass` 和 `rsync` 通过 SSH 上传。
 
 ## License
 

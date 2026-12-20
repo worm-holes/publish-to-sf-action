@@ -23,11 +23,6 @@ def is_true(value):
     return value.lower() in {"1", "true", "yes", "y", "on"}
 
 
-def repo_name():
-    repository = os.environ.get("GITHUB_REPOSITORY", "")
-    return repository.split("/", 1)[1] if "/" in repository else "plugin"
-
-
 def run_build(workspace):
     script = Path(workspace) / "build.py"
     if not script.is_file():
@@ -42,16 +37,13 @@ def run_build(workspace):
 
 
 def find_package(workspace, package_input):
-    package_input = package_input.strip()
-    path = (
-        Path(workspace) / package_input
-        if package_input
-        else Path(workspace) / f"{repo_name()}.tar.gz"
-    )
+    path = Path(package_input)
+    if not path.is_absolute():
+        path = Path(workspace) / path
     if not path.is_file():
         raise SystemExit(
             f"::error::Plugin package not found at {path}. "
-            f"Make sure build.py generates {path.name} or set the 'package' input."
+            "Set 'package' to the package path relative to the workspace or an absolute path."
         )
 
     return path
@@ -77,17 +69,12 @@ def upload(staging, username, password, remote_base):
     destination = f"{username}@{SF_HOST}:{remote_base}/"
     subprocess.run(
         [
+            "sshpass",
+            "-e",
             "rsync",
             "-avz",
             "-e",
-            (
-                "sshpass -e ssh -vvv "
-                "-o StrictHostKeyChecking=no "
-                "-o PubkeyAuthentication=no "
-                "-o PreferredAuthentications=keyboard-interactive,password "
-                "-o NumberOfPasswordPrompts=1 "
-                "-o ConnectTimeout=30"
-            ),
+            "ssh -o StrictHostKeyChecking=no",
             source,
             destination,
         ],
@@ -108,7 +95,7 @@ def main():
     sf_pass = get_input("sf_pass")
     sf_owner = get_input("sf_owner")
     sf_repo = get_input("sf_repo")
-    package_input = get_input("package", required=False)
+    package_input = get_input("package")
     run_build_flag = is_true(get_input("run_build", required=False) or "true")
     workspace = Path(os.environ.get("GITHUB_WORKSPACE") or os.getcwd())
     if run_build_flag:
@@ -120,7 +107,11 @@ def main():
     print(f"Publishing v{version} of {sf_repo} to {SF_HOST} as {sf_owner}")
     try:
         upload(staging, sf_owner, sf_pass, remote_base)
-    except (OSError, subprocess.CalledProcessError) as exc:
+    except subprocess.CalledProcessError as exc:
+        raise SystemExit(
+            f"::error::Upload failed: rsync exited with status {exc.returncode}"
+        ) from exc
+    except OSError as exc:
         raise SystemExit(f"::error::Upload failed: {exc}") from exc
 
     print(

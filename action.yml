@@ -25,10 +25,8 @@ inputs:
     required: true
   package:
     description: >
-      Path, relative to the workspace, of the plugin .tar.gz to upload.
-      Defaults to <repository-name>.tar.gz.
-    required: false
-    default: ''
+      Required package path, relative to the workspace or absolute.
+    required: true
   run_build:
     description: 'Whether to run build.py in the workspace before packaging (true/false).'
     required: false
