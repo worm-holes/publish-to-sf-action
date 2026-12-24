@@ -1,5 +1,5 @@
 name: "Release to SourceForge"
-description: "Publish a package to SourceForge FRS with sshpass and rsync"
+description: "Publish a package to SourceForge FRS with rsync over SSH"
 author: "worm-holes"
 
 branding:
@@ -12,10 +12,11 @@ inputs:
       Version to publish, e.g. "1.2.3". The package is placed under a
       v<version>/ directory on SourceForge. A leading "v" is stripped.
     required: true
-  apikey:
+  key:
     description: >
-      Password of the SourceForge account used for SSH authentication against
-      frs.sourceforge.net. Always pass a secret, never a plain value.
+      SSH private key used to authenticate against frs.sourceforge.net. The
+      matching public key must be configured in the SourceForge account. Always
+      pass a secret, never a plain value.
     required: true
   owner:
     description: "SourceForge username with write access to the project files, e.g. worm-holes."
@@ -36,22 +37,22 @@ runs:
   using: composite
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       if: inputs.run_build != 'false'
       with:
         python-version: "3.x"
 
-    - name: Install rsync and sshpass
+    - name: Install rsync
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install --yes rsync sshpass
+        sudo apt-get install --yes rsync
 
     - name: Publish package to SourceForge
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
-        SF_PASS: ${{ inputs.apikey }}
+        SF_SSH_KEY: ${{ inputs.key }}
         SF_OWNER: ${{ inputs.owner }}
         SF_REPO: ${{ inputs.repo }}
         PACKAGE: ${{ inputs.package }}

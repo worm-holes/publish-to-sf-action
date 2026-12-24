@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-required_inputs=(VERSION SF_PASS SF_OWNER SF_REPO PACKAGE)
+required_inputs=(VERSION SF_SSH_KEY SF_OWNER SF_REPO PACKAGE)
 for name in "${required_inputs[@]}"; do
 	if [[ -z "${!name:-}" ]]; then
 		echo "::error::Missing required input: ${name,,}"
@@ -18,6 +18,10 @@ if [[ -z "$VERSION" || ! "$VERSION" =~ ^[A-Za-z0-9._-]+$ ]]; then
 fi
 if [[ "$SF_REPO" == */* || "$SF_REPO" == *:* ]]; then
 	echo "::error::'repo' must be a SourceForge project name, not a path"
+	exit 1
+fi
+if [[ "$SF_SSH_KEY" != *"PRIVATE KEY"* ]]; then
+	echo "::error::'key' does not look like an SSH private key"
 	exit 1
 fi
 
@@ -44,7 +48,11 @@ if [[ ! -f "$PACKAGE_PATH" ]]; then
 fi
 
 STAGING="$(mktemp -d)"
-trap 'rm -rf "$STAGING"' EXIT
+KEY_FILE="$(mktemp)"
+trap 'rm -rf "$STAGING" "$KEY_FILE"' EXIT
+printf '%s\n' "$SF_SSH_KEY" >"$KEY_FILE"
+chmod 600 "$KEY_FILE"
+unset SF_SSH_KEY
 mkdir -p "$STAGING/v$VERSION"
 cp "$PACKAGE_PATH" "$STAGING/v$VERSION/"
 for file in LICENSE README.md; do
@@ -55,9 +63,7 @@ done
 
 REMOTE_BASE="/home/frs/project/$SF_REPO"
 echo "Publishing v$VERSION of $SF_REPO to frs.sourceforge.net as $SF_OWNER"
-export SSHPASS="$SF_PASS"
-unset SF_PASS
-sshpass -e rsync -avz -e "ssh -o StrictHostKeyChecking=no" \
+rsync -avz -e "ssh -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $KEY_FILE" \
 "$STAGING/" "$SF_OWNER@frs.sourceforge.net:$REMOTE_BASE/"
 
 echo "::notice::v$VERSION published to https://sourceforge.net/projects/$SF_REPO/files/v$VERSION/"

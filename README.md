@@ -15,25 +15,25 @@ This repository is an action repository (like the ones under
    the workspace or absolute)
 3. stages it into a `v<version>/` directory, together with `README.md` and `LICENSE`
    when present
-4. uploads everything via `sshpass` and `rsync` over SSH to
+4. uploads everything via `rsync` over SSH to
    `frs.sourceforge.net:/home/frs/project/<repo>/`, mirroring the layout previously
    produced by `release.sh`
 
-The action installs `rsync` and `sshpass` on the Ubuntu runner. SSH host key checking
-is disabled to match the original release script. The password is supplied to
-`sshpass` through the `SSHPASS` environment variable rather than a command-line
-argument.
+The action installs `rsync` on the Ubuntu runner. SSH host key checking is disabled
+to match the original release script. Authentication uses an SSH key pair: the public
+key is configured in the SourceForge account settings, and the private key is passed
+to the action via the `key` input.
 
 ## Inputs
 
-| Name        | Required | Default | Description                                                                                               |
-| ----------- | -------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `version`   | yes      | —       | Version to publish, e.g. `1.2.3`. Uploaded under `v<version>/`. A leading `v` is stripped.                |
-| `apikey`    | yes      | —       | SourceForge account password used for SSH auth against `frs.sourceforge.net`. Pass a secret only.         |
-| `owner`     | yes      | —       | SourceForge username with write access to the project, e.g. `worm-holes`.                                 |
-| `repo`      | yes      | —       | SourceForge project (unix) name, e.g. `publish-to-sf-action`.                                             |
-| `package`   | yes      | —       | Required package path, relative to the workspace or absolute.                                             |
-| `run_build` | no       | `true`  | Whether to run `build.py` in the workspace before packaging. Set to `false` if you build in a prior step. |
+| Name        | Required | Default | Description                                                                                                                                             |
+| ----------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`   | yes      | —       | Version to publish, e.g. `1.2.3`. Uploaded under `v<version>/`. A leading `v` is stripped.                                                              |
+| `key`       | yes      | —       | SSH private key used for auth against `frs.sourceforge.net`. The matching public key must be configured in the SourceForge account. Pass a secret only. |
+| `owner`     | yes      | —       | SourceForge username with write access to the project, e.g. `worm-holes`.                                                                               |
+| `repo`      | yes      | —       | SourceForge project (unix) name, e.g. `publish-to-sf-action`.                                                                                           |
+| `package`   | yes      | —       | Required package path, relative to the workspace or absolute.                                                                                           |
+| `run_build` | no       | `true`  | Whether to run `build.py` in the workspace before packaging. Set to `false` if you build in a prior step.                                               |
 
 ## Usage
 
@@ -68,12 +68,13 @@ jobs:
           version: ${{ steps.version.outputs.value }}
           owner: worm-holes
           repo: publish-to-sf-action
-          apikey: ${{ secrets.SF_PASS }}
+          key: ${{ secrets.SF_SSH_KEY }}
           package: publish-to-sf-action.tar.gz
 ```
 
-Store the SourceForge password as a repository secret named `SF_PASS`
-(Settings → Secrets and variables → Actions).
+Store the SSH private key as a repository secret named `SF_SSH_KEY` (Settings →
+Secrets and variables → Actions), and add the matching public key to the SourceForge
+account SSH settings.
 
 Resulting layout on SourceForge:
 
@@ -90,6 +91,7 @@ Resulting layout on SourceForge:
 - the required `package` input pointing to an existing package file
 - `README.md` / `LICENSE` in the repo root are uploaded automatically when present
 - the SourceForge account (`owner`) must have upload access to the project files
+- the SSH public key must be configured on the SourceForge account that `owner` refers to
 
 ## Versioning
 
@@ -103,7 +105,7 @@ git tag v1 && git push origin v1
 ## Local development
 
 ```bash
-# Run the publishing script on Linux with rsync and sshpass installed.
+# Run the publishing script on Linux with rsync installed.
 bash publish.sh
 ```
 
@@ -112,17 +114,17 @@ bash publish.sh
 ## 使用说明（中文）
 
 把本仓库当作 GitHub Action 使用：在你的插件仓库里放一个 workflow（如上例），
-配置好 `SF_PASS` 密钥和必填的 `package` 路径后，推送到 main 分支即可发布包到
-SourceForge：
+在 SourceForge 账号中配置好 SSH 公钥，并把对应的私钥作为 `SF_SSH_KEY` 密钥存入
+仓库，配置好必填的 `package` 路径后，推送到 main 分支即可发布包到 SourceForge：
 
 - `version`：版本号（如 `1.2.3`，会自动去掉开头的 `v`）
 - `owner`：SourceForge 账号（如 `worm-holes`）
 - `repo`：SourceForge 项目名（如 `publish-to-sf-action`）
-- `apikey`：该账号的密码，务必通过 `secrets.SF_PASS` 传入，不要明文写在 workflow 里
+- `key`：SSH 私钥，务必通过 `secrets.SF_SSH_KEY` 传入，不要明文写在 workflow 里
 - `package`：必填，包相对于 workspace 的路径，也可提供绝对路径
 
-发布由 `publish.sh` 直接执行，使用 `sshpass` 和 `rsync` 通过 SSH 上传。
-密码通过环境变量传给 `sshpass`，不会出现在命令行参数中。
+发布由 `publish.sh` 直接执行，使用 `rsync` 通过 SSH 密钥认证上传。
+私钥写入权限为 600 的临时文件并在结束后删除，不会出现在命令行参数中。
 
 ## License
 
