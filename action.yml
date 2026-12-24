@@ -12,15 +12,15 @@ inputs:
       Version to publish, e.g. "1.2.3". The package is placed under a
       v<version>/ directory on SourceForge. A leading "v" is stripped.
     required: true
-  sf_pass:
+  apikey:
     description: >
       Password of the SourceForge account used for SSH authentication against
       frs.sourceforge.net. Always pass a secret, never a plain value.
     required: true
-  sf_owner:
+  owner:
     description: "SourceForge username with write access to the project files, e.g. worm-holes."
     required: true
-  sf_repo:
+  repo:
     description: "SourceForge project (unix) name, e.g. publish-to-sf-action."
     required: true
   package:
@@ -51,9 +51,9 @@ runs:
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
-        SF_PASS: ${{ inputs.sf_pass }}
-        SF_OWNER: ${{ inputs.sf_owner }}
-        SF_REPO: ${{ inputs.sf_repo }}
+        SF_PASS: ${{ inputs.apikey }}
+        SF_OWNER: ${{ inputs.owner }}
+        SF_REPO: ${{ inputs.repo }}
         PACKAGE: ${{ inputs.package }}
         RUN_BUILD: ${{ inputs.run_build }}
       run: bash "$GITHUB_ACTION_PATH/publish.sh"

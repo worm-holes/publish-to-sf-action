@@ -17,7 +17,7 @@ if [[ -z "$VERSION" || ! "$VERSION" =~ ^[A-Za-z0-9._-]+$ ]]; then
 	exit 1
 fi
 if [[ "$SF_REPO" == */* || "$SF_REPO" == *:* ]]; then
-	echo "::error::'sf_repo' must be a SourceForge project name, not a path"
+	echo "::error::'repo' must be a SourceForge project name, not a path"
 	exit 1
 fi
 
