@@ -63,7 +63,15 @@ done
 
 REMOTE_BASE="/home/frs/project/$SF_REPO"
 echo "Publishing v$VERSION of $SF_REPO to frs.sourceforge.net as $SF_OWNER"
-rsync -avz -e "ssh -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $KEY_FILE" \
-"$STAGING/" "$SF_OWNER@frs.sourceforge.net:$REMOTE_BASE/"
+rc=0
+rsync -avzI --no-perms --no-owner --no-group \
+-e "ssh -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $KEY_FILE" \
+"$STAGING/" "$SF_OWNER@frs.sourceforge.net:$REMOTE_BASE/" || rc=$?
+if [[ $rc -eq 23 || $rc -eq 24 ]]; then
+	echo "::warning::rsync finished with exit $rc: files were uploaded but some attributes could not be set on SourceForge"
+elif [[ $rc -ne 0 ]]; then
+	echo "::error::rsync failed with exit code $rc"
+	exit $rc
+fi
 
 echo "::notice::v$VERSION published to https://sourceforge.net/projects/$SF_REPO/files/v$VERSION/"

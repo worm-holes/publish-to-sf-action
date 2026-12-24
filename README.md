@@ -16,13 +16,16 @@ This repository is an action repository (like the ones under
 3. stages it into a `v<version>/` directory, together with `README.md` and `LICENSE`
    when present
 4. uploads everything via `rsync` over SSH to
-   `frs.sourceforge.net:/home/frs/project/<repo>/`, mirroring the layout previously
-   produced by `release.sh`
+   `frs.sourceforge.net:/home/frs/project/<repo>/`, overwriting any existing files
+   of the same version, mirroring the layout previously produced by `release.sh`
 
 The action installs `rsync` on the Ubuntu runner. SSH host key checking is disabled
 to match the original release script. Authentication uses an SSH key pair: the public
 key is configured in the SourceForge account settings, and the private key is passed
-to the action via the `key` input.
+to the action via the `key` input. Permissions and ownership are not synced
+(`--no-perms`), because SourceForge FRS does not allow setting them on the project
+directory; rsync exit codes 23/24 (partial transfer, files already uploaded) are
+treated as warnings rather than failures.
 
 ## Inputs
 
@@ -123,8 +126,10 @@ bash publish.sh
 - `key`：SSH 私钥，务必通过 `secrets.SF_SSH_KEY` 传入，不要明文写在 workflow 里
 - `package`：必填，包相对于 workspace 的路径，也可提供绝对路径
 
-发布由 `publish.sh` 直接执行，使用 `rsync` 通过 SSH 密钥认证上传。
-私钥写入权限为 600 的临时文件并在结束后删除，不会出现在命令行参数中。
+发布由 `publish.sh` 直接执行，使用 `rsync` 通过 SSH 密钥认证上传，远端同名文件会被
+覆盖。私钥写入权限为 600 的临时文件并在结束后删除，不会出现在命令行参数中。由于
+SourceForge FRS 不允许修改项目目录权限，同步时不传输权限/属主信息；若 rsync 以
+23/24 退出（文件已传上但部分属性无法设置），仅告警不视为失败。
 
 ## License
 
